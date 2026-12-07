@@ -450,6 +450,9 @@ android {
                     // a host and its shim per game, then the custom GPU drivers' loader and hooks (DM_VK_DRIVER)
                     targets(*(nxGames.collectMany { ["nxhost_$it".toString(), "nxlaunch_$it".toString()] } + ['nxadreno', 'hook_impl', 'main_hook'] + (nxApp == 'peanuts' ? ['nximport'] : [])))   // PEANUTS: the importer library
                 }
+                if (providers.gradleProperty('nxCcache').getOrElse('false') == 'true') {   // DUO: ccache for fast CI rebuilds
+                    arguments '-DCMAKE_C_COMPILER_LAUNCHER=ccache', '-DCMAKE_CXX_COMPILER_LAUNCHER=ccache'
+                }
             }
         }
     }
