@@ -10,6 +10,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 /**
  * DUO: bundles the latest Turnip Duo -auto driver in assets/gpu_drivers/ (named in default.txt)
@@ -18,7 +21,9 @@ import java.nio.charset.StandardCharsets;
  *   re-extracts on every launch.
  * - Auto-selects on Adreno 722 only once (first time), so picking System later is respected.
  * - When a newer bundled version installs, switches to it only if the previous bundled driver was
- *   currently selected, and cleans up the old unused bundled driver folder.
+ *   currently selected, and cleans up the old folder only if neither global nor per-game settings
+ *   still reference it.
+ * - Exposes awaitInstall() so tapping Play immediately on first launch does not race extraction.
  */
 final class DuoBundledDriver {
     private DuoBundledDriver() {}
@@ -28,6 +33,7 @@ final class DuoBundledDriver {
     private static final String PREF_BUNDLED_ASSET = "duo_bundled_driver";
     private static final String PREF_BUNDLED_FOLDER = "duo_bundled_folder";
     private static final String PREF_AUTO_SELECTED = "duo_bundled_auto_selected";
+    private static final CountDownLatch INSTALL_DONE = new CountDownLatch(1);
 
     /** Remembers the probed GPU short name so the :game process can read it without GLES. */
     static void rememberGpu(Context c, String gpuName) {
@@ -42,52 +48,74 @@ final class DuoBundledDriver {
         return n != null && n.contains("722");
     }
 
+    /** Waits briefly for first-launch bundled driver installation to finish before starting a game. */
+    static void awaitInstall(long timeoutMs) {
+        try {
+            INSTALL_DONE.await(timeoutMs, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
     /** Installs the bundled Turnip Duo -auto zip if present and not already installed. Returns true if selection changed. */
     static boolean installIfNeeded(Context c) {
-        String assetName = readDefaultName(c);
-        if (assetName == null || assetName.isEmpty()) return false;
-        SharedPreferences p = Prefs.of(c);
-        String prevAsset = p.getString(PREF_BUNDLED_ASSET, "");
-        String prevFolder = p.getString(PREF_BUNDLED_FOLDER, "");
-        boolean autoSelected = p.getBoolean(PREF_AUTO_SELECTED, false);
+        try {
+            String assetName = readDefaultName(c);
+            if (assetName == null || assetName.isEmpty()) return false;
+            SharedPreferences p = Prefs.of(c);
+            String prevAsset = p.getString(PREF_BUNDLED_ASSET, "");
+            String prevFolder = p.getString(PREF_BUNDLED_FOLDER, "");
+            boolean autoSelected = p.getBoolean(PREF_AUTO_SELECTED, false);
 
-        GpuDriver.Info existing = prevFolder.isEmpty() ? null : findByFolder(c, prevFolder);
-        if (assetName.equals(prevAsset) && existing != null) {
-            return !autoSelected && tryInitialAutoSelect(c, p, existing);
-        }
-
-        String fallback = assetName.replaceAll("\\.zip$", "");
-        GpuDriver.Info curSelected = GpuDriver.selected(c);
-        boolean wasUsingPrevBundled = curSelected != null && !prevFolder.isEmpty()
-                && curSelected.dir.getName().equals(prevFolder);
-        try (InputStream in = c.getAssets().open(ASSET_DIR + "/" + assetName)) {
-            GpuDriver.Info info = GpuDriver.install(c, in, fallback);
-            String newFolder = info.dir.getName();
-            p.edit()
-                    .putString(PREF_BUNDLED_ASSET, assetName)
-                    .putString(PREF_BUNDLED_FOLDER, newFolder)
-                    .commit();
-            Log.i("nxnative", "DUO: installed bundled driver " + assetName + " -> " + newFolder);
-            boolean changed = false;
-            if (!autoSelected) {
-                changed = tryInitialAutoSelect(c, p, info);
-            } else if (wasUsingPrevBundled && isSafeDriver(c, info)) {
-                GpuDriver.select(c, info);
-                changed = true;
-                Log.i("nxnative", "DUO: upgraded selected bundled driver to " + info.label());
+            GpuDriver.Info existing = prevFolder.isEmpty() ? null : findByFolder(c, prevFolder);
+            if (assetName.equals(prevAsset) && existing != null) {
+                return !autoSelected && tryInitialAutoSelect(c, p, existing);
             }
-            if (!prevFolder.isEmpty() && !prevFolder.equals(newFolder)) {
-                GpuDriver.Info nowSelected = GpuDriver.selected(c);
-                if (nowSelected == null || !nowSelected.dir.getName().equals(prevFolder)) {
+
+            String fallback = assetName.replaceAll("\\.zip$", "");
+            GpuDriver.Info curSelected = GpuDriver.selected(c);
+            boolean wasUsingPrevBundled = curSelected != null && !prevFolder.isEmpty()
+                    && curSelected.dir.getName().equals(prevFolder);
+            try (InputStream in = c.getAssets().open(ASSET_DIR + "/" + assetName)) {
+                GpuDriver.Info info = GpuDriver.install(c, in, fallback);
+                String newFolder = info.dir.getName();
+                p.edit()
+                        .putString(PREF_BUNDLED_ASSET, assetName)
+                        .putString(PREF_BUNDLED_FOLDER, newFolder)
+                        .commit();
+                Log.i("nxnative", "DUO: installed bundled driver " + assetName + " -> " + newFolder);
+                boolean changed = false;
+                if (!autoSelected) {
+                    changed = tryInitialAutoSelect(c, p, info);
+                } else if (wasUsingPrevBundled && isSafeDriver(c, info)) {
+                    GpuDriver.select(c, info);
+                    changed = true;
+                    Log.i("nxnative", "DUO: upgraded selected bundled driver to " + info.label());
+                }
+                if (!prevFolder.isEmpty() && !prevFolder.equals(newFolder) && !isReferencedAnywhere(c, p, prevFolder)) {
                     deleteRecursively(new File(GpuDriver.root(c), prevFolder));
                     Log.i("nxnative", "DUO: removed previous bundled driver folder " + prevFolder);
                 }
+                return changed;
+            } catch (IOException e) {
+                Log.w("nxnative", "DUO: bundled driver install skipped (" + assetName + "): " + e);
+                return false;
             }
-            return changed;
-        } catch (IOException e) {
-            Log.w("nxnative", "DUO: bundled driver install skipped (" + assetName + "): " + e);
-            return false;
+        } finally {
+            INSTALL_DONE.countDown();
         }
+    }
+
+    private static boolean isReferencedAnywhere(Context c, SharedPreferences p, String folderName) {
+        GpuDriver.Info globalSel = GpuDriver.selected(c);
+        if (globalSel != null && globalSel.dir.getName().equals(folderName)) return true;
+        for (Map.Entry<String, ?> e : p.getAll().entrySet()) {
+            if (e.getKey() != null && e.getKey().startsWith("gpu_driver@")
+                    && folderName.equals(e.getValue())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean tryInitialAutoSelect(Context c, SharedPreferences p, GpuDriver.Info info) {
