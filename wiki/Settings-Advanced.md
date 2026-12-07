@@ -40,8 +40,8 @@ Rows you set are written into the log of the next run (`[adv]` lines), so a shar
 
 ### GPU clock floor beat
 - **What it does:** toggles the periodic 8 ms KGSL max-clock beat (`PN_GPU_FLOOR_BEAT`) used on host-DCVS Adreno 7xx kernels with Turnip.
-- **When to toggle:** turn off to reduce heat on Retroid Pocket Duo (Adreno 722), or turn on if a game needs the GPU held at its highest clock.
-- **Default:** Off on Adreno 722, on elsewhere.
+- **When to toggle:** turn off if the phone runs warm (it holds the highest GPU clock only while frames miss their target).
+- **Default:** On.
 
 ## Rows for memory and speed
 

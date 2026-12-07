@@ -583,7 +583,7 @@ DM_VK_GPL_PROBE	developer	Diagnostics			text			both
 DM_VK_GPUPROF	developer	Diagnostics			text			both						
 DM_VK_GPUPROF_LIST	developer	Diagnostics			text			both						
 DM_VK_GPUPROF_SPLIT	developer	Diagnostics			text			both						
-DM_VK_GPU_FLOOR	friendly	Graphics	GPU clock floor	the phone runs warm (set 0) or drops to 20 fps	choice	Off (governor)=0;50%=50;100% (max)=100	100	both						
+DM_VK_GPU_FLOOR	friendly	Graphics	GPU clock floor	the phone runs warm (set 0) or drops to 20 fps	choice	Off (governor)=0;100% (max)=100	100	both						
 DM_VK_GPU_FLOOR_ADPF	developer	Graphics			text			both						
 DM_VK_GPU_FLOOR_AUTO	developer	Graphics			text			both						
 DM_VK_GPU_FLOOR_HI	developer	Graphics			text			both						
@@ -876,6 +876,6 @@ DM_ZBIC_LIB	developer	Diagnostics			text			both
 NXIMPORT_THREADS	developer	Performance			text			both						
 NX_DEBUG	developer	Diagnostics			text			both						
 PN_BUILD_ID	developer	Diagnostics			text			both						
-PN_GPU_FLOOR_BEAT	friendly	Graphics	GPU clock floor beat	the phone runs warm on Adreno 7xx with Turnip	toggle	Off=0;On=1	Off on Adreno 722, else on	both						
+PN_GPU_FLOOR_BEAT	friendly	Graphics	GPU clock floor beat	the phone runs warm (it holds the highest GPU clock only while frames miss their target)	toggle	Off=0;On=1	On	both						
 PN_GPU_FLOOR_BEAT_MS	developer	Graphics			text			both						
 PN_SHADERWATCH	developer	Graphics			text		off	both						

@@ -478,7 +478,7 @@ android {
         release {
             minifyEnabled false
             debuggable !(nxLive || nxRelease)       // bring-up builds: run-as and the app's files stay reachable over adb; the release is not debuggable (PEANUTS: nxRelease too)
-            signingConfig (nxLive || nxRelease || hasCustomSign) ? signingConfigs.live : signingConfigs.debug   // DUO
+            signingConfig = (nxLive || nxRelease || hasCustomSign) ? signingConfigs.live : signingConfigs.debug   // DUO
         }
     }
     externalNativeBuild {
