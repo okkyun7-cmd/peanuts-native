@@ -677,6 +677,8 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         return p != null ? p.fpsRestart(fpsModeAtStart, onScreen(selected)) : (selected == FrameRateCaps.GAME_OWNED) != gameOwnedAtStart;
     }
     private String settingsEnv(String id, Pack pack, List<String> env) {   // PEANUTS: pass the pack build for FPSLocker selection
+        // DUO: on Adreno 722, default the 8 ms max-clock KGSL beat off to reduce heat; env.txt or per-game settings come later and win
+        if (DuoBundledDriver.isAdreno722(this)) env.add("PN_GPU_FLOOR_BEAT=0");
         // Game resolution: the game's own setting, else the main screen's: the window size the host gives the game (window_fn), or the graphics scale and operation
         // mode that give that size (graphics_scale rows), as its profile says (Profile.resolutionEnv); nothing for a game with neither
         Profile prof = Profile.of(id);
