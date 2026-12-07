@@ -55,7 +55,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ondevice-work/stage
-          key: peanuts-duo-stage-${{ runner.os }}-${{ hashFiles('android/ondevice/**', 'peanuts/scripts/ondevice-stage.sh', 'dm/peanuts/pack_worker/**', 'dm/gfx/tools/dmsh_xlate_android/**', 'dm/gfx/tools/dmsh_xlate/Program.cs', 'dm/third_party/ryujinx/src/Ryujinx.Graphics.Shader/**', 'dm/third_party/ryujinx/src/Ryujinx.Common/**', 'dm/third_party/ryujinx/src/Spv.Generator/**', 'dm/gfx/tools/vk_android_spv_native/**', 'dm/tools/rwspin_native/**', 'dm/third_party/zstd-zbic/**', 'dm/third_party/ooz/**') }}
+          key: peanuts-duo-stage-${{ runner.os }}-${{ hashFiles('android/ondevice/**', 'peanuts/scripts/ondevice-stage.sh', 'dm/peanuts/pack_worker/**', 'dm/gfx/tools/dmsh_xlate_android/**', 'dm/gfx/tools/dmsh_xlate/Program.cs', 'dm/gfx/tools/dmsh_xlate/dmsh_xlate.csproj', 'dm/third_party/ryujinx/src/Ryujinx.Graphics.Shader/**', 'dm/third_party/ryujinx/src/Ryujinx.Common/**', 'dm/third_party/ryujinx/src/Spv.Generator/**', 'dm/gfx/tools/vk_android_spv_native/**', 'dm/tools/rwspin_native/**', 'dm/third_party/zstd-zbic/**', 'dm/third_party/ooz/**') }}
 
       - name: Build on-device packer stage (if cache miss)
         if: steps.cache-stage.outputs.cache-hit != 'true'
