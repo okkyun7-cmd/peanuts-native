@@ -211,6 +211,10 @@ void pn_rt_set_companions_disabled(int disabled);
 /// down is released, as Eden does when its second surface goes away: a module never sees a pointer stuck down.
 void pn_rt_set_present(PnRt* rt, int shown);
 
+/// Peanuts Duo: the host calls pn_rt_tick every `step` 60 Hz periods (2: 30 Hz). The runtime still counts 60 ticks a
+/// second (each call moves its tick on by `step`). Call from the ticking thread, before the first pn_rt_tick.
+void pn_rt_set_tick_step(PnRt* rt, int step);
+
 /// The game was suspended (1) or is about to run again (0). Each call moves the load plan's mailbox epoch on by one (the word in
 /// the guest mailbox and "__mailbox_epoch"), as Eden does at every pause and every resume: a helper or module that waits for an
 /// answer through the mailbox learns that time stood still in between. Call after the game was told to stop, and before it runs.

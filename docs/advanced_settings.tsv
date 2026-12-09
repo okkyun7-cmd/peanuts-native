@@ -876,6 +876,7 @@ DM_ZBIC_LIB	developer	Diagnostics			text			both
 NXIMPORT_THREADS	developer	Performance			text			both						
 NX_DEBUG	developer	Diagnostics			text			both						
 PN_BUILD_ID	developer	Diagnostics			text			both						
+PN_COMPANION_30HZ	friendly	Graphics	Companion 30 Hz	the phone runs warm with the second screen shown (Off: the companion samples the game 60 times a second)	toggle	Off=0;On=1	On	both						
 PN_GPU_FLOOR_BEAT	friendly	Graphics	GPU clock floor beat	the phone runs warm (it holds the highest GPU clock only while frames miss their target)	toggle	Off=0;On=1	On	both						
 PN_GPU_FLOOR_BEAT_MS	developer	Graphics			text			both						
 PN_SHADERWATCH	developer	Graphics			text		off	both						

@@ -33,6 +33,7 @@ void pn_rt_tick(PnRt *rt) {
     atomic_fetch_add(&n_tick, 1); atomic_store(&last_tick_end, (uint64_t)mono_ns());
 }
 void pn_rt_set_present(PnRt *rt, int shown) { (void)rt; atomic_store(&last_present, shown); atomic_fetch_add(&n_present_calls, 1); }
+void pn_rt_set_tick_step(PnRt *rt, int step) { (void)rt; (void)step; }
 void pn_rt_lifecycle(PnRt *rt, int suspended) { (void)rt; (void)suspended; atomic_fetch_add(&n_lifecycle, 1); }
 void pn_rt_set_panel(PnRt *rt, uint32_t w, uint32_t h) { (void)rt; (void)w; (void)h; }
 void pn_rt_set_companions_disabled(int d) { (void)d; }

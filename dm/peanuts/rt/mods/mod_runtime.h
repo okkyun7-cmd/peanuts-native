@@ -423,6 +423,11 @@ private:
     [[nodiscard]] bool IsOwnerContext() const;
     void RefuseChangedProcess(); // timing thread only; shows a built-in, action-free notice
     void Tick(); // mod_runtime.cpp
+    /// Peanuts Duo: ticks per call of Tick (1 = the 60 Hz tick, 2 = a 30 Hz host that still counts
+    /// 60 a second, so every_ms rules, timeouts and a module's get_tick keep their meaning).
+    void SetTickStep(u32 step) {
+        tick_step = step < 1 ? 1 : step;
+    }
     /// EDEN_DSMOD_AUTO_MGRFIND tail of Tick(), split into mod_re_tools.cpp.
     void TickAutoMgrFindImpl();                            // mod_re_tools.cpp
     void ApplyEnforceRules(const StateSnapshot& snapshot); // mod_state.cpp
@@ -1729,6 +1734,7 @@ private:
     /// Runtime 17: the page the built-in "@settings" page returns to ("@back", mod_settings.h).
     size_t settings_return_page{0};
     u64 tick_count{0};
+    u32 tick_step{1}; ///< SetTickStep; tick_count moves on by this much each Tick
 
     // Virtual-gamepad presses are held for a few ticks so the guest's 60 Hz sampling sees them.
     /// A press queued for a future tick, so one tap can walk several steps.
@@ -1815,6 +1821,12 @@ private:
     // Per-tick snapshot keys, built once (see PrefixedKeys). Tick thread only.
     PrefixedKeys flag_keys{"@flag:"};
     PrefixedKeys view_custom_keys{"view_custom:"};
+    PrefixedKeys view_zoom_keys{"@view_zoom:"};
+    PrefixedKeys view_pan_x_keys{"@view_pan_x:"};
+    PrefixedKeys view_pan_y_keys{"@view_pan_y:"};
+    PrefixedKeys view_touch_down_keys{"@view_touch_down:"};
+    PrefixedKeys view_touch_x_keys{"@view_touch_x:"};
+    PrefixedKeys view_touch_y_keys{"@view_touch_y:"};
     PrefixedKeys counter_keys{"@"};
     PrefixedKeys map_sel_keys{"@map_sel:"};
     PrefixedKeys map_sel_sx_keys{"@map_sel_sx:"};

@@ -878,7 +878,14 @@ static void *rt_thread(void *arg) {
     // the patch went in beside the running game (seen on a device). This thread is none of the game's and none the game waits for
     rt_start();
     if (!g_rt) return NULL;
-    const int64_t period = 1000000000 / PN_RT_TICK_HZ;
+    // Peanuts Duo: the companion ticks at 30 Hz unless PN_COMPANION_30HZ=0 (Settings > Advanced, "Companion 30 Hz"). The runtime still counts 60 ticks a second
+    // (pn_rt_set_tick_step), so every_ms rules, timeouts and a module's get_tick keep their meaning; the page republished at 30 Hz already. Measured on the Duo
+    // in Breath of the Wild (30 fps, page shown): peanuts-tick was 14.2 % of the process at 60 Hz
+    int step = 2;
+    { const char *e = getenv("PN_COMPANION_30HZ"); if (e && !strcmp(e, "0")) step = 1; }
+    pn_rt_set_tick_step(g_rt, step);
+    __android_log_print(ANDROID_LOG_INFO, "peanuts", "companion: ticks at %d Hz (PN_COMPANION_30HZ)", PN_RT_TICK_HZ / step);
+    const int64_t period = 1000000000 / PN_RT_TICK_HZ * step;
     int64_t next = mono_ns(), stat_at = next, busy = 0, longest = 0; unsigned ticks = 0, hidden = 0;
     int shown = 1;   // as pn_rt_create leaves it
     for (;;) {
