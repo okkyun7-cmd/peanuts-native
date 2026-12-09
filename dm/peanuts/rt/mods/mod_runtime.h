@@ -389,6 +389,11 @@ public:
 
     /// Starts the sampling event. Safe to call once emulation is running.
     void Initialize();
+    /// Peanuts Duo: ticks per call of Tick (1 = the 60 Hz tick, 2 = a 30 Hz host that still counts
+    /// 60 a second, so every_ms rules, timeouts and a module's get_tick keep their meaning).
+    void SetTickStep(u32 step) {
+        tick_step = step < 1 ? 1 : step;
+    }
 
     // mod_guest_bridge.cpp
     /// Called from the kernel when a guest breakpoint fires. Returns true when this was one of
@@ -423,11 +428,6 @@ private:
     [[nodiscard]] bool IsOwnerContext() const;
     void RefuseChangedProcess(); // timing thread only; shows a built-in, action-free notice
     void Tick(); // mod_runtime.cpp
-    /// Peanuts Duo: ticks per call of Tick (1 = the 60 Hz tick, 2 = a 30 Hz host that still counts
-    /// 60 a second, so every_ms rules, timeouts and a module's get_tick keep their meaning).
-    void SetTickStep(u32 step) {
-        tick_step = step < 1 ? 1 : step;
-    }
     /// EDEN_DSMOD_AUTO_MGRFIND tail of Tick(), split into mod_re_tools.cpp.
     void TickAutoMgrFindImpl();                            // mod_re_tools.cpp
     void ApplyEnforceRules(const StateSnapshot& snapshot); // mod_state.cpp
