@@ -170,7 +170,7 @@ jobs:
             -PnxApp=peanuts
             -PnxAppId=duo
             -PnxLabel="Peanuts Duo"
-            -PnxVersion="0.1.11-duo"
+            -PnxVersion="0.2.1-duo"
             -PnxVersionCode="$VER_CODE"
             -PnxPackStage="${{ runner.temp }}/ondevice-work/stage"
             -PnxCcache=true
