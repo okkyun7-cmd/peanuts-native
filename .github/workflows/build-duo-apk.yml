@@ -70,7 +70,8 @@ jobs:
 
       - name: Bundle latest Turnip Duo -auto driver
         env:
-          GH_TOKEN: ${{ github.token }}
+          # okkyun7-cmd/turnip-duo is private: read it with this read-only token (repository secret).
+          GH_TOKEN: ${{ secrets.TURNIP_READ_TOKEN }}
         run: |
           set -euo pipefail
           out="android/app/src/main/assets/gpu_drivers"
@@ -78,8 +79,11 @@ jobs:
           python3 - "$out" <<'PY'
           import json, os, re, subprocess, sys
           out = sys.argv[1]
+          if not os.environ.get("GH_TOKEN"):
+              sys.exit("The TURNIP_READ_TOKEN secret is not set (okkyun7-cmd/turnip-duo is private)")
+          repo = "okkyun7-cmd/turnip-duo"
           rel = json.loads(subprocess.run(
-              ["gh", "api", "repos/okkyun7-cmd/turnip-adreno722-duo/releases/latest"],
+              ["gh", "api", f"repos/{repo}/releases/latest"],
               check=True, capture_output=True, text=True).stdout)
           pat = re.compile(r"Turnip-Duo-v[0-9.]+-auto\.zip")
           picked = None
@@ -90,7 +94,10 @@ jobs:
           if picked is None:
               sys.exit(f"No matching -auto asset in {rel['tag_name']}: {[a['name'] for a in rel['assets']]}")
           dst = os.path.join(out, picked["name"])
-          subprocess.run(["curl", "-sSfL", "-o", dst, picked["browser_download_url"]], check=True)
+          # The asset API works for a private repository (browser_download_url does not without a login).
+          with open(dst, "wb") as f:
+              subprocess.run(["gh", "api", "-H", "Accept: application/octet-stream",
+                              f"repos/{repo}/releases/assets/{picked['id']}"], check=True, stdout=f)
           with open(os.path.join(out, "default.txt"), "w", encoding="utf-8") as f:
               f.write(picked["name"] + "\n")
           print(f"Bundled {picked['name']} from {rel['tag_name']}")
