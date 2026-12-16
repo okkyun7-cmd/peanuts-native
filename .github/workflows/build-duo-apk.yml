@@ -199,7 +199,7 @@ jobs:
           name: PeanutsDuo-apk
           path: android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 3
 
       # The APK's .so files are stripped; simpleperf needs the same build's unstripped ones
       # (same build id) to name functions. Only when asked: they are large.
@@ -219,4 +219,4 @@ jobs:
           name: PeanutsDuo-symbols
           path: symbols/*.so
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 3
