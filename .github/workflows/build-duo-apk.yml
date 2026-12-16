@@ -3,6 +3,11 @@ name: Build Peanuts Duo APK
 
 on:
   workflow_dispatch:
+    inputs:
+      symbols:
+        description: "Also upload the unstripped native libraries (PeanutsDuo-symbols) for simpleperf"
+        type: boolean
+        default: false
   push:
     branches: [duo]
 
@@ -188,3 +193,23 @@ jobs:
           path: android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 30
+
+      # The APK's .so files are stripped; simpleperf needs the same build's unstripped ones
+      # (same build id) to name functions. Only when asked: they are large.
+      - name: Collect unstripped native libraries
+        if: ${{ inputs.symbols }}
+        run: |
+          mkdir -p symbols
+          src=$(find android/app/build/intermediates -type d -path '*merged_native_libs*' -name arm64-v8a | head -1)
+          echo "from: $src"
+          cp -v "$src"/*.so symbols/
+          for f in symbols/*.so; do file "$f" | grep -q 'not stripped' && echo "ok: $f" || echo "STRIPPED: $f"; done
+
+      - name: Upload symbols
+        if: ${{ inputs.symbols }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: PeanutsDuo-symbols
+          path: symbols/*.so
+          if-no-files-found: error
+          retention-days: 14
