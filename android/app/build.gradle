@@ -534,15 +534,16 @@ android {
         release { manifest.srcFile 'src/ondevice/AndroidManifest.xml' }
         debug { manifest.srcFile 'src/ondevice/AndroidManifest.xml' }
     }
+    def hasCustomSign = signStore && signAlias && signPass && new File(signStore).isFile()   // DUO: allow fixed release keystore without -PnxRelease
     signingConfigs {
-        if (nxRelease) live { storeFile file(signStore); storePassword signPass; keyAlias signAlias; keyPassword signPass }
+        if (nxRelease || hasCustomSign) live { storeFile file(signStore); storePassword signPass; keyAlias signAlias; keyPassword signPass }   // DUO
     }
     buildTypes {
         debug { jniDebuggable true }
         release {
             minifyEnabled false
             debuggable !nxRelease       // bring-up builds: run-as and the app's files stay reachable over adb; the release is not debuggable
-            signingConfig nxRelease ? signingConfigs.live : signingConfigs.debug
+            signingConfig (nxRelease || hasCustomSign) ? signingConfigs.live : signingConfigs.debug   // DUO
         }
     }
     externalNativeBuild {
