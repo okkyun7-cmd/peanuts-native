@@ -111,6 +111,42 @@ jobs:
           restore-keys: |
             peanuts-duo-ccache-${{ runner.os }}-
 
+      - name: Extract official prewarm seeds (PN_PREWARM_SEEDS)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          d="${{ runner.temp }}/seeds"
+          off="${{ runner.temp }}/official"
+          mkdir -p "$d" "$off"
+          VER="$(tr -d '[:space:]' < peanuts/VERSION)"
+          python3 - "$VER" "$off" <<'PY'
+          import json, os, subprocess, sys
+          ver, off = sys.argv[1], sys.argv[2]
+          rels = json.loads(subprocess.run(
+              ["gh", "api", "repos/igawa6/peanuts-native/releases?per_page=20"],
+              check=True, capture_output=True, text=True).stdout)
+          picked = None
+          for r in rels:
+              tag = r.get("tag_name", "")
+              for a in r.get("assets", []):
+                  name = a.get("name", "")
+                  if name.endswith(".apk") and (ver in name or tag == f"v{ver}" or tag.startswith(f"v{ver}-") or tag == ver):
+                      picked = (tag, name, a["browser_download_url"])
+                      break
+              if picked:
+                  break
+          if not picked:
+              sys.exit(f"No official APK found for version {ver} in igawa6/peanuts-native releases")
+          tag, name, url = picked
+          dst = os.path.join(off, name)
+          print(f"Downloading official APK {name} from release {tag}")
+          subprocess.run(["curl", "-sSfL", "-o", dst, url], check=True)
+          PY
+          unzip -j -o "$off"/*.apk 'assets/profiles/*.seed' -d "$d"
+          echo "Extracted $(ls -1 "$d"/*.seed | wc -l) official prewarm seeds"
+          echo "PN_PREWARM_SEEDS=$d" >> "$GITHUB_ENV"
+
       - name: Build Peanuts Duo APK (dev.nxnative.android.duo)
         working-directory: android/app
         env:
