@@ -293,9 +293,10 @@ void DrawImage(const WidgetDrawContext& ctx) {
     // neither is set).
     const u32 base_tint = WidgetTint(widget, snapshot, widget.color);
     const ImageTransform xf = WidgetImageTransform(widget, rw, rh, &snapshot);
+    const u64 spin_tick = (snapshot.tick / kSpinStepTicks) * kSpinStepTicks;
     const float spin_deg =
         widget.spin != 0.0f
-            ? std::fmod(widget.spin * static_cast<float>(snapshot.tick % 216000) / 60.0f, 360.0f)
+            ? std::fmod(widget.spin * static_cast<float>(spin_tick % 216000) / 60.0f, 360.0f)
             : 0.0f;
     // One image at one tint, every existing fill/transform/spin/mirror path unchanged -- `image`
     // and `tint` below name this lambda's own parameters (shadowing the outer `image`/the new
@@ -333,8 +334,8 @@ void DrawImage(const WidgetDrawContext& ctx) {
             }
         } else if (widget.fill_bind.empty()) {
             if (widget.spin != 0.0f) {
-                // A turning piece (loading wheel): the angle advances with the tick, the
-                // page's 15 Hz signature keeps it redrawn while the widget is visible.
+                // A turning piece (loading wheel): the angle steps at 10 Hz (kSpinStepTicks),
+                // matching the page's spin signature so idle ticks between steps are skipped.
                 const float deg = spin_deg;
                 const auto& r = eff;
                 canvas.DrawImageRegionRotated(

@@ -692,6 +692,10 @@ s32 ResolveBindOffset(s32 base, const std::string& bind, float scale,
 /// The shared visibility rule used by drawing, taps, and gesture targeting (need / hide gates and
 /// the "anim" gate).
 bool WidgetHidden(const Widget& widget, const StateSnapshot& snapshot);
+/// Tick divisor for `widget.spin` quantisation on the 60 Hz tick base (60 / 6 = 10 steps/s).
+/// Divides evenly by both 60 Hz (tick_step=1) and Duo's 30 Hz (tick_step=2) so spinning widgets
+/// step at a steady 10 Hz while preserving their declared degrees/second rotation speed.
+inline constexpr u64 kSpinStepTicks = 6;
 /// How far a widget can paint outside its rect of `rw` x `rh`: a spinning picture's rotated
 /// corners, a trembling one's shake offset, a rotated / scaled picture's box (runtime 16; read from
 /// `snapshot` when it has rotate_bind / scale_bind -- without one, a bound rotation counts as any

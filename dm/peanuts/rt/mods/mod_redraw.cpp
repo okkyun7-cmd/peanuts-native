@@ -116,9 +116,12 @@ std::shared_ptr<const FontMetrics> SharedFontMetrics(std::shared_ptr<const FontM
 /// UiSignature's own per-page `animating` flag already uses for these widgets (historically inline
 /// in UiSignature); shared here so the page-level flag and the per-widget hash can never disagree
 /// about which widgets animate on their own.
+/// Non-spin widgets whose content changes purely with the clock at ~15 Hz (tick_count / 4).
+constexpr bool WidgetSelfAnimatesClock(const Widget& widget, bool picture_map) {
+    return (widget.type == WidgetType::Map && !picture_map) || widget.pulse || widget.shake != 0.0f;
+}
 constexpr bool WidgetSelfAnimates(const Widget& widget, bool picture_map) {
-    return (widget.type == WidgetType::Map && !picture_map) || widget.pulse ||
-           widget.spin != 0.0f || widget.shake != 0.0f;
+    return WidgetSelfAnimatesClock(widget, picture_map) || widget.spin != 0.0f;
 }
 } // namespace
 
@@ -179,6 +182,7 @@ u64 ModRuntime::UiSignature(const StateSnapshot& s, u32 target_w, u32 target_h) 
     // Only pages with visible time-dependent content receive an animation epoch. The previous
     // unconditional epoch forced even static status/title pages to rasterise and upload at 15 Hz.
     bool animating = false;
+    bool spinning = false;
     bool visible_map = false;
     if (current_page < manifest.pages.size()) {
         for (const auto& widget : manifest.pages[current_page].widgets) {
@@ -186,11 +190,16 @@ u64 ModRuntime::UiSignature(const StateSnapshot& s, u32 target_w, u32 target_h) 
                 continue;
             }
             visible_map = visible_map || widget.type == WidgetType::Map;
-            animating = animating || WidgetSelfAnimates(widget, IsPictureMapWidget(widget, s));
+            const bool picture_map = IsPictureMapWidget(widget, s);
+            animating = animating || WidgetSelfAnimatesClock(widget, picture_map);
+            spinning = spinning || widget.spin != 0.0f;
         }
     }
     if (animating) {
         sig ^= mix((tick_count / 4) * 0x9E3779B97F4A7C15ULL);
+    }
+    if (spinning) {
+        sig ^= mix((tick_count / kSpinStepTicks) * 0xBF58476D1CE4E5B9ULL);
     }
     const u64 fade = std::max<u64>(1, manifest.map_style.fade_ticks);
     {
@@ -397,9 +406,19 @@ u64 ModRuntime::WidgetDependencyHash(const Widget& w, const StateSnapshot& s,
     // even though it is visibly animating. Same predicate and epoch constant UiSignature's own
     // page-level `animating` flag uses, so the two can never disagree about which widgets these
     // are.
-    const bool picture_map = IsPictureMapWidget(w, s);
-    if (WidgetSelfAnimates(w, picture_map)) {
-        h ^= MixHash((tick_count / 4) * 0x9E3779B97F4A7C15ULL);
+    // Gate on `!WidgetHidden(w, s)` just like UiSignature and the x_bind/y_bind gate above:
+    // a hidden self-animating widget (e.g. a full-canvas `pulse` rect or hidden `Map` sharing the
+    // page with a visible loading spinner) draws nothing, so folding the clock epoch while hidden
+    // would mark its rect dirty every tick and force full-canvas Clear + DiffCopyRect redraws.
+    // Visibility transitions remain covered because `need_bind` and `hide_bind` are hashed above.
+    if (!WidgetHidden(w, s)) {
+        const bool picture_map = IsPictureMapWidget(w, s);
+        if (WidgetSelfAnimatesClock(w, picture_map)) {
+            h ^= MixHash((tick_count / 4) * 0x9E3779B97F4A7C15ULL);
+        }
+        if (w.spin != 0.0f) {
+            h ^= MixHash((tick_count / kSpinStepTicks) * 0xBF58476D1CE4E5B9ULL);
+        }
     }
     // Pan/zoom view -- generic per-widget, not Map-only: RenderPage's `if (widget.pan_zoom)`
     // (mod_ui.cpp) resolves `view` the same way for EVERY widget type (consumed by DrawImage's
