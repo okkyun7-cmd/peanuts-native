@@ -1,4 +1,4 @@
-# DUO: Builds Peanuts Duo (dev.nxnative.android.duo) with Turnip Duo -auto bundled.
+# DUO: Builds Peanuts Duo (dev.nxnative.android.duo) with Turnip Duo -auto bundled and ccache.
 name: Build Peanuts Duo APK
 
 on:
@@ -25,7 +25,8 @@ jobs:
       - name: Install host tools
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q zsh ninja-build cmake curl git zip unzip python3 clang lld
+          sudo apt-get install -y -q zsh ninja-build cmake curl git zip unzip python3 clang lld ccache
+          ccache --version | head -1
 
       - name: Setup Java 17
         uses: actions/setup-java@v4
@@ -54,7 +55,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ondevice-work/stage
-          key: peanuts-duo-stage-${{ runner.os }}-${{ hashFiles('android/ondevice/**', 'peanuts/scripts/ondevice-stage.sh', 'dm/peanuts/pack_worker/**', 'dm/gfx/tools/dmsh_xlate_android/**', 'dm/gfx/tools/vk_android_spv_native/**', 'dm/tools/rwspin_native/**', 'dm/third_party/zstd-zbic/**', 'dm/third_party/ooz/**') }}
+          key: peanuts-duo-stage-${{ runner.os }}-${{ hashFiles('android/ondevice/**', 'peanuts/scripts/ondevice-stage.sh', 'dm/peanuts/pack_worker/**', 'dm/gfx/tools/dmsh_xlate_android/**', 'dm/gfx/tools/dmsh_xlate/Program.cs', 'dm/third_party/ryujinx/src/Ryujinx.Graphics.Shader/**', 'dm/third_party/ryujinx/src/Ryujinx.Common/**', 'dm/third_party/ryujinx/src/Spv.Generator/**', 'dm/gfx/tools/vk_android_spv_native/**', 'dm/tools/rwspin_native/**', 'dm/third_party/zstd-zbic/**', 'dm/third_party/ooz/**') }}
 
       - name: Build on-device packer stage (if cache miss)
         if: steps.cache-stage.outputs.cache-hit != 'true'
@@ -102,14 +103,26 @@ jobs:
           restore-keys: |
             peanuts-duo-gradle-${{ runner.os }}-
 
+      - name: Cache C/C++ objects (ccache)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: peanuts-duo-ccache-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            peanuts-duo-ccache-${{ runner.os }}-
+
       - name: Build Peanuts Duo APK (dev.nxnative.android.duo)
-        working-directory: android
+        working-directory: android/app
         env:
           NX_SIGN_STORE_B64: ${{ secrets.NX_SIGN_STORE_B64 }}
           NX_SIGN_ALIAS: ${{ secrets.NX_SIGN_ALIAS }}
           NX_SIGN_PASS: ${{ secrets.NX_SIGN_PASS }}
+          CCACHE_MAXSIZE: 1G
+          CCACHE_COMPRESS: "1"
         run: |
           set -euo pipefail
+          export CCACHE_DIR="$HOME/.cache/ccache"
+          ccache --zero-stats
           chmod +x gradlew
           VER_CODE=$((101100 + ${{ github.run_number }}))
           ARGS=(
@@ -119,6 +132,7 @@ jobs:
             -PnxVersion="0.1.11-duo"
             -PnxVersionCode="$VER_CODE"
             -PnxPackStage="${{ runner.temp }}/ondevice-work/stage"
+            -PnxCcache=true
           )
           if [ -n "${NX_SIGN_STORE_B64:-}" ] && [ -n "${NX_SIGN_ALIAS:-}" ] && [ -n "${NX_SIGN_PASS:-}" ]; then
             echo "$NX_SIGN_STORE_B64" | base64 -d > "${{ runner.temp }}/release.jks"
@@ -129,7 +143,8 @@ jobs:
             echo "Building debug-signed release APK (cached debug.keystore, versionCode=$VER_CODE)"
           fi
           ./gradlew --no-daemon "${ARGS[@]}" assembleRelease
-          ls -lh app/build/outputs/apk/release/*.apk
+          ccache --show-stats || true
+          ls -lh build/outputs/apk/release/*.apk
 
       - name: Upload Peanuts Duo APK
         uses: actions/upload-artifact@v4
