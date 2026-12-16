@@ -33,6 +33,16 @@ Rows you set are written into the log of the next run (`[adv]` lines), so a shar
 - **When to toggle:** when the picture shows spikes or flicker on models.
 - **Default:** Auto: on with Qualcomm's driver when its mesh shaders are on (`DM_VK_MESH=1`), off otherwise. Qualcomm's driver draws mesh shaders through compute by default, where this workaround is not needed.
 
+### GPU clock floor
+- **What it does:** sets the GPU clock floor (`DM_VK_GPU_FLOOR`) requested by the Vulkan replay.
+- **When to toggle:** set to `0` (governor) to reduce heat and battery use, or `100` if a game drops to 20 fps because the GPU governor clocks down too aggressively.
+- **Default:** 100.
+
+### GPU clock floor beat
+- **What it does:** toggles the periodic 8 ms KGSL max-clock beat (`PN_GPU_FLOOR_BEAT`) used on host-DCVS Adreno 7xx kernels with Turnip.
+- **When to toggle:** turn off to reduce heat on Retroid Pocket Duo (Adreno 722), or turn on if a game needs the GPU held at its highest clock.
+- **Default:** Off on Adreno 722, on elsewhere.
+
 ## Rows for memory and speed
 
 These are in the Advanced group, collapsed. None is measured on every game.
