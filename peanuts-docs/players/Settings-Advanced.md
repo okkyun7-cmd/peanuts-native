@@ -39,7 +39,7 @@ Rows you set are written into the log of the next run (`[adv]` lines), so a shar
 - **Default:** 100.
 
 ### Companion 30 Hz
-- **What it does:** ticks the second-screen companion (`PN_COMPANION_30HZ`) 30 times a second instead of 60: it samples the game, runs the game's module and handles the second screen's touches at 30 Hz, while still counting 60 ticks a second, so rules and timers keep their timing. The page already redrew at 30 Hz.
+- **What it does:** ticks the second-screen companion (`DM_COMPANION_30HZ`) 30 times a second instead of 60: it samples the game, runs the game's module and handles the second screen's touches at 30 Hz, while still counting 60 ticks a second, so rules and timers keep their timing. The page already redrew at 30 Hz.
 - **When to toggle:** turn off if the second screen's touches or map dragging feel late; leave on for less CPU use and heat (Breath of the Wild at 30 fps: the companion's thread was 14 % of the game's CPU at 60 Hz).
 - **Default:** On (Peanuts Duo).
 
