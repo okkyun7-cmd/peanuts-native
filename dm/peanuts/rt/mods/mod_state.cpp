@@ -1487,7 +1487,9 @@ void ModRuntime::ApplyEnforceRules(const StateSnapshot& snapshot) {
             }
         }
         const u64 period = MillisecondsToModTicks(rule.every_ms);
-        if ((tick_count % period) != 0) {
+        // Fires on the tick that reaches a multiple of the period (with a step of 1: exactly
+        // tick_count % period == 0; with the Duo's 30 Hz step of 2 an odd period still fires).
+        if (tick_count / period == (tick_count - tick_step) / period) {
             continue;
         }
         const auto action = manifest.actions.find(rule.action);

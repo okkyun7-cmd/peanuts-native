@@ -367,6 +367,13 @@ void pn_rt_set_companions_disabled(int disabled) {
     Core::Mods::SetCompanionsDisabledForLaunch(disabled != 0);
 }
 
+void pn_rt_set_tick_step(PnRt* rt, int step) {
+    if (rt == nullptr) {
+        return;
+    }
+    rt->runtime->SetTickStep(step > 1 ? static_cast<u32>(step) : 1u);
+}
+
 void pn_rt_set_present(PnRt* rt, int shown) {
     if (rt == nullptr) {
         return;

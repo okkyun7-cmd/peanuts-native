@@ -22,11 +22,13 @@
 
 #include <algorithm>
 #include <array>
+#include <functional>
 #include <limits>
 #include <map>
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
 #include <ankerl/unordered_dense.h>
@@ -184,8 +186,18 @@ struct Manifest {
 /// The per-tick value maps. Open addressing over one contiguous array (ankerl::unordered_dense,
 /// wyhash): the snapshot is rebuilt and read by name thousands of times per tick, and a node-based
 /// std::unordered_map spent that time in node allocation and pointer chasing.
+struct SnapshotStringHash {
+    using is_transparent = void;
+    using is_avalanching = void;
+
+    [[nodiscard]] auto operator()(std::string_view str) const noexcept -> uint64_t {
+        return ankerl::unordered_dense::hash<std::string_view>{}(str);
+    }
+};
+
 template <typename T>
-using SnapshotMap = ankerl::unordered_dense::map<std::string, T>;
+using SnapshotMap =
+    ankerl::unordered_dense::map<std::string, T, SnapshotStringHash, std::equal_to<>>;
 
 struct StateSnapshot {
     SnapshotMap<s64> ints;
@@ -218,7 +230,7 @@ struct StateSnapshot {
     /// Runtime 17: every Chart widget's samples (ChartSampler, mod_chart.h); null = none yet.
     std::shared_ptr<const ChartSeriesMap> charts;
 
-    [[nodiscard]] s64 GetInt(const std::string& key, s64 fallback = 0) const {
+    [[nodiscard]] s64 GetInt(std::string_view key, s64 fallback = 0) const {
         const auto it = ints.find(key);
         return it == ints.end() ? fallback : it->second;
     }

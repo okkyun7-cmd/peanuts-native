@@ -38,6 +38,11 @@ Rows you set are written into the log of the next run (`[adv]` lines), so a shar
 - **When to toggle:** set to `0` (governor) to reduce heat and battery use, or `100` if a game drops to 20 fps because the GPU governor clocks down too aggressively.
 - **Default:** 100.
 
+### Companion 30 Hz
+- **What it does:** ticks the second-screen companion (`PN_COMPANION_30HZ`) 30 times a second instead of 60: it samples the game, runs the game's module and handles the second screen's touches at 30 Hz, while still counting 60 ticks a second, so rules and timers keep their timing. The page already redrew at 30 Hz.
+- **When to toggle:** turn off if the second screen's touches or map dragging feel late; leave on for less CPU use and heat (Breath of the Wild at 30 fps: the companion's thread was 14 % of the game's CPU at 60 Hz).
+- **Default:** On (Peanuts Duo).
+
 ### GPU clock floor beat
 - **What it does:** toggles the periodic 8 ms KGSL max-clock beat (`PN_GPU_FLOOR_BEAT`) used on host-DCVS Adreno 7xx kernels with Turnip.
 - **When to toggle:** turn off if the phone runs warm (it holds the highest GPU clock only while frames miss their target).
