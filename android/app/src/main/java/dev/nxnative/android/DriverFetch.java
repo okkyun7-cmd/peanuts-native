@@ -37,6 +37,7 @@ final class DriverFetch {
 
     /** The one list of driver repositories: { GitHub owner/name, label } */
     static final String[][] REPOS = {
+        {"okkyun7-cmd/turnip-adreno722-duo", "Turnip Duo (Adreno 722)"},   // DUO
         {"MrPurple666/purple-turnip", "Mr. Purple Turnip"},
         {"K11MCH1/AdrenoToolsDrivers", "KIMCHI Turnip"},
         {"whitebelyash/freedreno_turnip-CI", "whitebelyash Turnip CI"},
