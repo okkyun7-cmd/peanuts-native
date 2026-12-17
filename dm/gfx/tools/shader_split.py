@@ -4569,6 +4569,7 @@ def scan_file_in(args):
     path, rel = args[:2]
     stem, ext = os.path.splitext(path)
     if ext in ('.data', '.patch', '.debug', '.nxpc') and os.path.exists(stem + '.dict'): return rel, {}, set(), {}   # read through its Next Level Games index (nlg_shaders)
+    if ext.lower() in ('.tfc', '.usm', '.bnk'): return rel, {}, set(), {}   # UE3 texture caches, Sofdec movies, and Wwise banks hold no NVN shaders (avoids OOM on full scan)
     with open(path, 'rb') as f: head = f.read(16)
     found = Shaders(); trees = {}
     # the archive and container readers, by their magics: shader_readers.py (one ssr_<name>.py each), in the order they had here

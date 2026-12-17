@@ -11,6 +11,7 @@ app_category	public.app-category.games
 
 # ---- Versions ----
 build	v65536	1.0.1	main=e7e57340fb0313d12013749cf5f6770f	sdk=2aef2cffb104ee7c9e212fd2f4c731e9
+build	v131072	1.0.2	main=8983c5a34b178e5cbdb188902308ad50	sdk=2aef2cffb104ee7c9e212fd2f4c731e9
 package	v65536
 shader_versions	v65536
 
@@ -41,6 +42,8 @@ fps_limit	30
 fps_modes	30,40,60
 fps_memory	e7e57340fb0313d12013749cf5f6770f	target_f32	0x2a880e0/0x6f8	1	0
 fps_memory	e7e57340fb0313d12013749cf5f6770f	frame_offset_ms_f32	0x2a880e0/0xa20	1	60:0.0044
+fps_memory	8983c5a34b178e5cbdb188902308ad50	target_f32	0x20f0b80/0x6f8	1	0
+fps_memory	8983c5a34b178e5cbdb188902308ad50	frame_offset_ms_f32	0x20f0b80/0xa20	1	60:0.0044
 
 # ---- Shader split ----
 shader_groups	/BmGame/=bmgame /Binaries/=binaries
