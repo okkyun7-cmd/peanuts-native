@@ -3227,6 +3227,74 @@ def ue3_shaders(d, label):
         why = check(label, st, ctl, code) if st else 'no stage in the code area header'
         if why: red(f'{label}: shader record at {c:#x} ({st}): {why}')
         out.append((f'{label}#UE3@{c:x}', st, ctl, code))
+    if not out: return _ue3_compact_shaders(d, label)
+    return out
+
+def _ue3_compact_shaders(d, label):
+    """UE3 v1.0.2+ compact NVN shader records (e.g. Batman: Arkham City v131072): replaces the inline 0x880 GLSLC control section
+    with a 0x38-byte header (version 2) at the end of the stripped code blob, reconstructed identically at run time before
+    nvnProgramSetShaders (0x30-byte 0x12345678 code header + 0x880-byte 0x98761234 control section)."""
+    out, p, n = [], 0, len(d)
+    hdr0 = bytes.fromhex('34127698010000001000000020010000')
+    hdr1 = bytes.fromhex('0b00000078080000')
+    a256 = lambda x: (x + 0xff) & ~0xff
+    while (o := d.find(b'\x38\x00\x00\x00', p)) >= 0:
+        p = o + 1
+        if o < 8 or o + 12 > n: continue
+        tot, cl, tl = struct.unpack_from('<III', d, o - 8)
+        if not (0x40 <= cl < 0x200000) or (tot - cl - tl) not in (0x10, 0x20): continue
+        ts = o + 8 + cl
+        if ts + tl > n: continue
+        tail = d[ts:ts + tl]
+        if tail[:4] != b'\x02\x00\x00\x00': continue
+        main_sz, data_sz = struct.unpack_from('<II', tail, 4)
+        va_off, va_sz, va_extra, f_794 = struct.unpack_from('<IIII', tail, 0x28)
+        if main_sz < 0x40 or main_sz + data_sz + va_sz != cl or va_off > 0x10000: continue
+        blob = d[o + 8:ts]
+        u0_0c = struct.unpack_from('<I', tail, 0x0c)[0]
+        f_71c = struct.unpack_from('<I', tail, 0x14)[0]
+        f_714, f_718_flag, f_734, f_828 = tail[0x18], tail[0x19], tail[0x1a], tail[0x1b]
+        f_724 = struct.unpack_from('<I', tail, 0x1c)[0]
+        f_72c = struct.unpack_from('<Q', tail, 0x20)[0]
+        w20 = a256(main_sz)
+        w24 = w20 + a256(data_sz)
+        ctl = bytearray(0x880)
+        ctl[0x00:0x10] = hdr0
+        ctl[0x10:0x18] = hdr1
+        struct.pack_into('<I', ctl, 0x20, 0x880)
+        struct.pack_into('<Q', ctl, 0x6f0, 0x880)
+        if va_sz:
+            struct.pack_into('<II', ctl, 0x74c, main_sz, u0_0c)
+            struct.pack_into('<I', ctl, 0x754, w24 | 0x30)
+            struct.pack_into('<I', ctl, 0x75c, va_extra)
+            w24 = a256(w24 + va_off + va_sz)
+        struct.pack_into('<IIIII', ctl, 0x6f8, main_sz, data_sz, w20, w24, 0x30)
+        ctl[0x70c:0x714] = tail[0x0c:0x14]
+        struct.pack_into('<III', ctl, 0x714, f_714, (1 if f_718_flag else 0) << 16, f_71c)
+        struct.pack_into('<I', ctl, 0x724, f_724)
+        struct.pack_into('<Q', ctl, 0x72c, f_72c)
+        struct.pack_into('<I', ctl, 0x734, f_734)
+        struct.pack_into('<I', ctl, 0x748, va_off)
+        struct.pack_into('<I', ctl, 0x758, va_sz)
+        struct.pack_into('<II', ctl, 0x790, 0x002a0035, f_794)
+        struct.pack_into('<Q', ctl, 0x7c8, 0x880)
+        struct.pack_into('<I', ctl, 0x7e8, 0x880)
+        struct.pack_into('<I', ctl, 0x7f4, 0xc)
+        ctl[0x828] = f_828
+        code_tot = a256(main_sz + 0x30) + a256(data_sz) + (a256(va_off + va_sz) if va_sz else 0)
+        code = bytearray(code_tot)
+        struct.pack_into('<I', code, 0, 0x12345678)
+        code[0x30:0x30 + main_sz] = blob[:main_sz]
+        po = a256(main_sz + 0x30); pi = main_sz
+        if data_sz:
+            code[po:po + data_sz] = blob[pi:pi + data_sz]
+            po += a256(data_sz); pi += data_sz
+        if va_sz:
+            code[po + va_off:po + va_off + va_sz] = blob[pi:pi + va_sz]
+        ctl_b, code_b = bytes(ctl), bytes(code)
+        st = sph_stage(code_b)
+        if not st or check(label, st, ctl_b, code_b): continue
+        out.append((f'{label}#UE3@{ts:x}', st, ctl_b, code_b))
     return out
 
 UE_LEGACY, UE_IO = 'UE legacy pak', 'UE IoStore'
